@@ -340,12 +340,12 @@
     <div class="card">
       <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">9. Fade-in and Fade-Out Effects</span></h3>
       <div class="slider-row">
-        <div class="slider-label"><span>Fade-in Duration</span><span id="val-fade-in">2 seconds</span></div>
-        <input type="range" id="ctrl-fade-in" min="0" max="8" step="0.5" value="2" />
+        <div class="slider-label"><span>Fade-in Duration</span><span id="val-fade-in">1 seconds</span></div>
+        <input type="range" id="ctrl-fade-in" min="0" max="8" step="0.5" value="1" />
       </div>
       <div class="slider-row">
-        <div class="slider-label"><span>Fade-out Duration</span><span id="val-fade-out">2 seconds</span></div>
-        <input type="range" id="ctrl-fade-out" min="0" max="8" step="0.5" value="2" />
+        <div class="slider-label"><span>Fade-out Duration</span><span id="val-fade-out">1 seconds</span></div>
+        <input type="range" id="ctrl-fade-out" min="0" max="8" step="0.5" value="1" />
       </div>
     </div>
     </div>
@@ -1644,7 +1644,7 @@
     /**
      * @param {OfflineAudioContext} ctx
      */
-    function _createAutoFadeNode(ctx, { fadeIn = 2.0, fadeOut = 2.0, resolution = 256 } = {}) {
+    function _createAutoFadeNode(ctx, { fadeIn = 1.0, fadeOut = 1.0, resolution = 256 } = {}) {
       const input = ctx.createGain();
       const internalGain = ctx.createGain();
       const output = ctx.createGain();
@@ -1667,7 +1667,7 @@
       /**
        * @param {GainNode} gainNode
        */
-      function fadeInSCurve(gainNode, duration = 2.0) {
+      function fadeInSCurve(gainNode, duration = 1.0) {
         const now = gainNode.context.currentTime;
         gainNode.gain.cancelScheduledValues(now);
         gainNode.gain.setValueCurveAtTime(createHalfSineCurve(true), now, duration);
@@ -1678,7 +1678,7 @@
       /**
        * @param {GainNode} gainNode
        */
-      function fadeOutSCurve(gainNode, duration = 2.0) {
+      function fadeOutSCurve(gainNode, duration = 1.0) {
         const now = gainNode.context.currentTime;
         gainNode.gain.cancelScheduledValues(now);
         gainNode.gain.setValueCurveAtTime(createHalfSineCurve(false), now, duration);
