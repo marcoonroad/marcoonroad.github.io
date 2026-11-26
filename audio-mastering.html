@@ -6,8 +6,9 @@
   <title>Web Audio Mastering Studio</title>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <!--
-  <link rel="stylesheet" href="https://googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com" />
   -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
   <style>
     :root {
       --bg: #111318;
@@ -138,6 +139,15 @@
     div.right-column > div.controls-grid > div.card > h3:hover > span.title-label {
       text-decoration: underline;
     }
+    /*
+    .material-symbols-outlined {
+      font-variation-settings:
+      'FILL' 0,
+      'wght' 400,
+      'GRAD' 0,
+      'opsz' 24
+    }
+    */
   </style>
 </head>
 <body>
@@ -159,11 +169,6 @@
         </div>
       </header>
 
-      <div class="status-bar">
-        <span id="status-text" aria-live="polite">Ready. Import an audio file to begin.</span>
-        <span class="metrics" id="metrics-text">LUFS: -- | dBTP: -- | LRA: --</span>
-      </div>
-
       <!-- TWO-PANE SPECTROGRAM COMPARISON -->
     <div class="panes">
       <div class="pane">
@@ -176,6 +181,15 @@
         <div class="spec-wrap">
           <canvas id="spec-processed" width="600" height="220"></canvas>
           <div class="spec-axis"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display: none; visibility: hidden;"><span class="material-symbols-outlined">play_circle</span></div>
+        <div style="display: none; visibility: hidden;"><span class="material-symbols-outlined">pause_circle</span></div>
+        <div style="display: none; visibility: hidden;"><span class="material-symbols-outlined">stop_circle</span></div>
+        <div class="slider-row">
+        <div class="slider-label"><span>Current Play Time</span><span id="val-music-time">0s</span></div>
+        <input type="range" id="ctrl-music-time" min="0" max="0" step="1" value="0" disabled />
         </div>
       </div>
       <div class="pane">
@@ -206,6 +220,13 @@
     </div>
 
     <div class="card">
+      <div class="status-bar">
+        <span id="status-text" aria-live="polite">Ready. Import an audio file to begin.</span>
+        <span class="metrics" id="metrics-text">LUFS: -- | dBTP: -- | LRA: --</span>
+      </div>
+    </div>
+
+    <div class="card">
       <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">1A. Subtractive Bass EQ</span></h3>
       <div class="slider-row">
         <div class="slider-label"><span>Bass Freq (Hz)</span><span id="val-bass-freq">100 Hz</span></div>
@@ -213,7 +234,7 @@
       </div>
       <div class="slider-row">
         <div class="slider-label"><span>Bass Gain</span><span id="val-bass-boost">2 dB</span></div>
-        <input type="range" id="ctrl-bass-boost" min="-4" max="4" step="1" value="2" />
+        <input type="range" id="ctrl-bass-boost" min="-4" max="4" step="0.5" value="2" />
       </div>
     </div>
 
@@ -225,7 +246,7 @@
       </div>
       <div class="slider-row">
         <div class="slider-label"><span>Treble Gain</span><span id="val-treble-boost">-2 dB</span></div>
-        <input type="range" id="ctrl-treble-boost" min="-4" max="4" step="1" value="-2" />
+        <input type="range" id="ctrl-treble-boost" min="-4" max="4" step="0.5" value="-2" />
       </div>
     </div>
 
@@ -265,7 +286,7 @@
       </div>
       <div class="slider-row">
         <div class="slider-label"><span>Stereo Width</span><span id="val-wide-width">1.25x</span></div>
-        <input type="range" id="ctrl-wide-width" min="1.0" max="2.2" step="0.05" value="1.25" />
+        <input type="range" id="ctrl-wide-width" min="1.0" max="2.0" step="0.05" value="1.25" />
       </div>
     </div>
 
@@ -289,9 +310,9 @@
     </div>
 
     <div class="card">
-      <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">7. Room Reverb (Warning - in Beta)</span></h3>
+      <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">7. Room Reverberation (Warning - in Beta)</span></h3>
       <div class="slider-row">
-        <div class="slider-label"><span>Wet Level</span><span id="val-room-wet">10%</span></div>
+        <div class="slider-label"><span>Wet Level</span><span id="val-room-wet">5%</span></div>
         <input type="range" id="ctrl-room-wet" min="0" max="50" step="1" value="10" />
       </div>
       <div class="slider-row">
@@ -315,6 +336,18 @@
         <input type="range" id="ctrl-lra" min="4" max="14" step="0.5" value="8" />
       </div>
     </div>
+
+    <div class="card">
+      <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">9. Fade-in and Fade-Out Effects</span></h3>
+      <div class="slider-row">
+        <div class="slider-label"><span>Fade-in Duration</span><span id="val-fade-in">2 seconds</span></div>
+        <input type="range" id="ctrl-fade-in" min="0" max="8" step="0.5" value="2" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Fade-out Duration</span><span id="val-fade-out">2 seconds</span></div>
+        <input type="range" id="ctrl-fade-out" min="0" max="8" step="0.5" value="2" />
+      </div>
+    </div>
     </div>
     </div>
   </div>
@@ -322,6 +355,10 @@
   <script>
     // @ts-check
     'use strict';
+    globalThis.BASE_SAMPLE_RATE = 48000;
+    globalThis.BASE_COMPRESSOR_ATTACK = 0.005; // 5ms
+    globalThis.BASE_COMPRESSOR_RELEASE = 0.150; // 150ms
+    globalThis.BASE_COMPRESSOR_KNEE = 15; // medium, 0 is hard and 40 is soft
     /**
      * @description 0. BACKGROUND WORKER (Blob + serialized pure functions)
      * @summary Offloads measureLoudness + final gain/clamp so the main thread stays responsive.
@@ -348,7 +385,7 @@
       }
 
       /**
-       * @param {number[][]} channels
+       * @param {Float32Array[]} channels
        * @param {number} sampleRate
        * @param {number} length
        */
@@ -456,7 +493,7 @@
       }
 
       /**
-       * @param {number[][]} channels
+       * @param {Float32Array[]} channels
        * @param {number} linearGain
        * @param {number} ceilLin
        */
@@ -486,13 +523,137 @@
         return count;
       }
 
+      /**
+       * True upward compressor (offline, in-place, per channel).
+       * Boosts samples BELOW thresholdDb; leaves samples above it untouched.
+       *
+       * @param {Float32Array} data
+       * @param {number} sampleRate
+       * @param {Object} opts
+       * @param {number} [opts.thresholdDb=-30]  level below which we lift
+       * @param {number} [opts.ratio=0.5]        < 1 → upward (0.5 = 2:1 upward)
+       * @param {number} [opts.attackSec=0.005]  fast attack: don't boost a transient that's about to exceed threshold
+       * @param {number} [opts.releaseSec=0.150]  release of the envelope follower
+       * @param {number} [opts.kneeDb=15]         soft knee around threshold
+       * @param {number} [opts.maxGainDb=8]     range cap — protects the noise floor
+       */
+      function parallelUpwardCompress(data, sampleRate, {
+        thresholdDb = -30,
+        ratio = 0.5,
+        attackSec = globalThis.BASE_COMPRESSOR_ATTACK,
+        releaseSec = globalThis.BASE_COMPRESSOR_RELEASE,
+        kneeDb = globalThis.BASE_COMPRESSOR_KNEE,
+        maxGainDb = 8,
+      } = {}) {
+        const aAtt = Math.exp(-1 / (sampleRate * attackSec));
+        const aRel = Math.exp(-1 / (sampleRate * releaseSec));
+        const slope = 1 / ratio - 1;       // 1.0 at ratio 0.5, 0.25 at ratio 0.8
+        let env = 0;
+        for (let i = 0; i < data.length; i++) {
+          const x = data[i];
+          const abs = Math.abs(x);
+          // Peak envelope follower
+          const coeff = abs > env ? aAtt : aRel;
+          env = coeff * env + (1 - coeff) * abs;
+          const levelDb = 20 * Math.log10(Math.max(env, 1e-9));
+          const over = thresholdDb - levelDb;   // > 0 means we are below threshold
+          let gainDb = 0;
+          if (over > 0) {
+            // Quadratic soft knee below threshold, linear beyond
+            if (over < kneeDb) gainDb = slope * (over * over) / (2 * kneeDb);
+            else               gainDb = slope * (over - kneeDb / 2);
+            if (gainDb > maxGainDb) gainDb = maxGainDb;
+          }
+          data[i] = x * Math.pow(10, gainDb / 20);
+        }
+      }
+
+      /**
+       * @param {MessageEvent} e
+       */
+      const onMessageCallback = function(e) {
+          const msg = e.data;
+          /**
+           * @type {number[][]}
+           */
+          let msgBuffers = msg.buffers;
+          try {
+            if (msg.type === 'measure') {
+              const channels = msgBuffers.map(b => new Float32Array(b));
+              sanitizeChannels(channels);
+              const stats = measureLoudness(channels, msg.sampleRate, msg.length);
+              self.postMessage({ type: 'measureResult', id: msg.id, stats });
+            } else if (msg.type === 'gainClamp') {
+              /**
+               * @type {Float32Array[]}
+               */
+              const channels = msgBuffers.map(b => new Float32Array(b));
+              sanitizeChannels(channels);
+              applyGainAndClamp(channels, msg.linearGain, msg.ceilLin);
+              // Transfer the modified buffers back
+              const transfer = channels.map(c => c.buffer);
+              self.postMessage(
+                { type: 'gainClampResult', id: msg.id, buffers: transfer },
+                // @ts-ignore
+                transfer
+              );
+            } else if (msg.type === 'measureAndGain') {
+              // Combined path used by the normal render flow
+              const channels = msgBuffers.map(b => new Float32Array(b));
+              if (msg.upward) {
+                for (const ch of channels) {
+                  parallelUpwardCompress(ch, msg.sampleRate, msg.upward);
+                }
+              }
+              const invalidSamples = sanitizeChannels(channels);
+              const stats = measureLoudness(channels, msg.sampleRate, msg.length);
+              const ceilDB = msg.brickwallDB;
+              const wantDB = stats.integratedLUFS <= -70 ? 0 : msg.targetLUFS - stats.integratedLUFS;
+              let gainDB = wantDB;
+              let note = invalidSamples
+                ? ' Replaced ' + invalidSamples.toString() + ' non-finite samples with silence before normalization.'
+                : '';
+              if (stats.truePeakDB + gainDB > ceilDB) {
+                gainDB = ceilDB - stats.truePeakDB;
+                if (gainDB < wantDB - 0.05) {
+                  note += ' Gain was limited by the ' + ceilDB.toFixed(1) +
+                         ' dBTP ceiling: about ' + (stats.integratedLUFS + gainDB).toFixed(1) +
+                         ' LUFS instead of ' + msg.targetLUFS.toFixed(1) + '.';
+                }
+              }
+              const linearGain = Math.pow(10, gainDB / 20);
+              const ceilLin = Math.pow(10, ceilDB / 20);
+              applyGainAndClamp(channels, linearGain, ceilLin);
+              const transfer = channels.map(c => c.buffer);
+              self.postMessage(
+                {
+                  type: 'measureAndGainResult',
+                  id: msg.id,
+                  stats,
+                  note,
+                  buffers: transfer
+                },
+                // @ts-ignore
+                transfer
+              );
+            }
+          } catch (err) {
+            // @ts-ignore
+            self.postMessage({ type: 'error', id: msg.id, message: err.message || String(err) });
+          }
+        };
+
       // Worker bootstrap
       const workerSource = `
         const kWeightCoeffs = ${kWeightCoeffs.toString()};
         const measureLoudness = ${measureLoudness.toString()};
         const applyGainAndClamp = ${applyGainAndClamp.toString()};
         const sanitizeChannels = ${sanitizeChannels.toString()};
+        const parallelUpwardCompress = ${parallelUpwardCompress.toString()};
+        self.onmessage = ${onMessageCallback.toString()};
+      `;
 
+      const oldWorkerSourceCallback = `
         self.onmessage = function(e) {
           const msg = e.data;
           try {
@@ -600,6 +761,27 @@
         this._build();
       }
 
+      _buildDownwardParallelCompressor({ threshold = -30, ratio = 8, wet = 0.5, lookahead = 0.006 } = {}) {
+        const ctx = this.ctx;
+        const input = ctx.createGain();
+        const output = ctx.createGain();
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = threshold;
+        comp.ratio.value = ratio;
+        comp.knee.value = globalThis.BASE_COMPRESSOR_KNEE;
+        comp.attack.value = globalThis.BASE_COMPRESSOR_ATTACK;
+        comp.release.value = globalThis.BASE_COMPRESSOR_RELEASE;
+        const wetGain = ctx.createGain();
+        wetGain.gain.value = wet;
+        const dryGain = ctx.createGain();
+        dryGain.gain.value = 1 - wet;
+        const dryDelay = ctx.createDelay(0.05);
+        dryDelay.delayTime.value = lookahead;   // align dry with compressor lookahead
+        input.connect(comp).connect(wetGain).connect(output);
+        input.connect(dryDelay).connect(dryGain).connect(output);
+        return { input, output };
+      }
+
       _build() {
         // Stage 0: Subtractive EQ
         // Subtractive EQ first
@@ -612,10 +794,16 @@
         // Stage 1: Soft Compressor
         this.softComp = this.ctx.createDynamicsCompressor();
         this.softComp.threshold.value = this.params.compThresh;
-        this.softComp.knee.value = 12.0;
+        this.softComp.knee.value = globalThis.BASE_COMPRESSOR_KNEE;
         this.softComp.ratio.value = this.params.compRatio;
-        this.softComp.attack.value = 0.015;
-        this.softComp.release.value = 0.15;
+        this.softComp.attack.value = globalThis.BASE_COMPRESSOR_ATTACK;
+        this.softComp.release.value = globalThis.BASE_COMPRESSOR_RELEASE;
+
+        this.parComp = this._buildDownwardParallelCompressor({
+          threshold: this.params.compThresh,
+          ratio: this.params.compRatio,
+          wet: 0.4,
+        })
 
         // Stage 2: Soft Saturation Exciter
         this.exciter = this.ctx.createWaveShaper();
@@ -625,7 +813,7 @@
         // Stage 3A: Bass Mono Maker (below crossover)
         this.monoIn = this.ctx.createGain();
         this.monoOut = this.ctx.createGain();
-        this._buildMonoBass(this.monoIn, this.monoOut, this.params.monoFreq);
+        this._buildAlternativeMonoBass(this.monoIn, this.monoOut, this.params.monoFreq);
 
         // Stage 3B: High-Frequency Stereo Widener (above crossover)
         this.wideIn = this.ctx.createGain();
@@ -641,10 +829,10 @@
         // so the real final peak ceiling is enforced after normalization (see renderProcessedBuffer)
         this.brickwall = this.ctx.createDynamicsCompressor();
         this.brickwall.threshold.value = this.params.brickwallDB;
-        this.brickwall.knee.value = 0.0;
+        this.brickwall.knee.value = 0.0; // NOTE: hard knee
         this.brickwall.ratio.value = 20.0;
-        this.brickwall.attack.value = 0.001;
-        this.brickwall.release.value = 0.05;
+        this.brickwall.attack.value = globalThis.BASE_COMPRESSOR_ATTACK;
+        this.brickwall.release.value = globalThis.BASE_COMPRESSOR_RELEASE;
 
         // Stage 6: unity here; the real normalization gain is applied in the Worker
         this.normGain = this.ctx.createGain();
@@ -663,6 +851,8 @@
           .connect(this.subEQBass)
           .connect(this.addEQTreble)
           .connect(this.softComp)
+          // .connect(this.parComp.input);
+          // this.parComp.output
           .connect(this.exciter)
           .connect(this.monoIn);
         this.monoOut
@@ -684,6 +874,61 @@
        * @param {GainNode} inNode
        * @param {GainNode} outNode
        */
+      _buildAlternativeMonoBass(inNode, outNode, freq = 120) {
+        const audioCtx = this.ctx;
+
+        const lp1 = this.ctx.createBiquadFilter();
+        const lp2 = this.ctx.createBiquadFilter();
+        const lp3 = this.ctx.createBiquadFilter();
+        const lp4 = this.ctx.createBiquadFilter();
+        const hp1 = this.ctx.createBiquadFilter();
+        const hp2 = this.ctx.createBiquadFilter();
+        const hp3 = this.ctx.createBiquadFilter();
+        const hp4 = this.ctx.createBiquadFilter();
+
+        // Web Audio lowpass/highpass Q is in dB: -3.0103 dB = 0.7071 linear (Butterworth) -> LR4 crossover
+        [lp1, lp2, lp3, lp4].forEach(f => { f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = -3.0103; });
+        [hp1, hp2, hp3, hp4].forEach(f => { f.type = 'highpass'; f.frequency.value = freq; f.Q.value = -3.0103; });
+
+        const leftLow = audioCtx.createGain();
+        const rightLow = audioCtx.createGain();
+        const leftHigh = audioCtx.createGain();
+        const rightHigh = audioCtx.createGain();
+        const monoBusMix = audioCtx.createGain();
+
+        const splitter = audioCtx.createChannelSplitter(2);
+        const merger = audioCtx.createChannelMerger(2);
+
+        const leftGain = audioCtx.createGain();
+        leftGain.gain.value = 0.5;
+        const rightGain = audioCtx.createGain();
+        rightGain.gain.value = 0.5;
+
+        inNode.connect(splitter);
+        splitter.connect(leftLow, 0);
+        splitter.connect(rightLow, 1);
+        splitter.connect(leftHigh, 0);  // True Left channel of the mix
+        splitter.connect(rightHigh, 1); // True Right channel of the mix
+
+        leftLow.connect(lp1).connect(lp2).connect(leftGain);
+        rightLow.connect(lp3).connect(lp4).connect(rightGain);
+        leftHigh.connect(hp1).connect(hp2).connect(merger, 0, 0);
+        rightHigh.connect(hp3).connect(hp4).connect(merger, 0, 1);
+
+        leftGain.connect(monoBusMix);
+        rightGain.connect(monoBusMix);
+
+        // Syntax: node.connect(destination, outputIndex, inputIndex)
+        monoBusMix.connect(merger, 0, 0); // Route to Merger Input 0 (Left)
+        monoBusMix.connect(merger, 0, 1); // Route to Merger Input 1 (Right)
+
+        merger.connect(outNode);
+      }
+
+      /**
+       * @param {GainNode} inNode
+       * @param {GainNode} outNode
+       */
       _buildMonoBass(inNode, outNode, freq = 120) {
         const ctx = this.ctx;
         const splitter = ctx.createChannelSplitter(2), merger = ctx.createChannelMerger(2);
@@ -698,6 +943,68 @@
         mid.connect(merger, 0, 0); hp2.connect(merger, 0, 0);                           // L = M + S'
         mid.connect(merger, 0, 1); hp2.connect(invSide); invSide.connect(merger, 0, 1); // R = M - S'
         merger.connect(outNode);
+      }
+
+      /**
+       * @param {GainNode} input
+       * @param {(mid: AudioNode) => AudioNode} midCallback
+       * @param {(side: AudioNode) => AudioNode} sideCallback
+       */
+      _buildMidSideProcessor(input, midCallback, sideCallback) {
+        const output = this.ctx.createGain();
+        const splitter = this.ctx.createChannelSplitter(2);
+        const merger = this.ctx.createChannelMerger(2);
+        const mid = this.ctx.createGain();
+        const side = this.ctx.createGain();
+        const invR = this.ctx.createGain();
+        const invSide = this.ctx.createGain();
+        const midInput = this.ctx.createGain();
+        const midOutput = this.ctx.createGain();
+        const sideInput = this.ctx.createGain();
+        const sideOutput = this.ctx.createGain();
+        mid.gain.value = 0.5;
+        side.gain.value = 0.5;
+        invR.gain.value = -1;
+        invSide.gain.value = -1;
+        input.connect(splitter);
+        splitter.connect(mid, 0); splitter.connect(mid, 1);                              // M = (L+R)/2
+        splitter.connect(side, 0); splitter.connect(invR, 1); invR.connect(side);        // S = (L-R)/2
+        mid.connect(midOutput);
+        side.connect(sideOutput);
+        midCallback(midOutput).connect(midInput);
+        sideCallback(sideOutput).connect(sideInput);
+        midInput.connect(merger, 0, 0); sideInput.connect(merger, 0, 0);                           // L = M + S'
+        midInput.connect(merger, 0, 1); sideInput.connect(invSide); invSide.connect(merger, 0, 1); // R = M - S'
+        merger.connect(output);
+        return output;
+      }
+
+      /**
+       * @param {GainNode} input
+       * @param {number} frequency
+       * @param {(lowBand: AudioNode) => AudioNode} lowCallback
+       * @param {(highBand: AudioNode) => AudioNode} highCallback
+       */
+      _buildCrossOverProcessor(input, frequency, lowCallback, highCallback) {
+        const output = this.ctx.createGain();
+        const lp1 = this.ctx.createBiquadFilter();
+        const lp2 = this.ctx.createBiquadFilter();
+        const hp1 = this.ctx.createBiquadFilter();
+        const hp2 = this.ctx.createBiquadFilter();
+        // Web Audio lowpass/highpass Q is in dB: -3.0103 dB = 0.7071 linear (Butterworth) -> LR4 crossover
+        [lp1, lp2].forEach(f => { f.type = 'lowpass'; f.frequency.value = frequency; f.Q.value = -3.0103; });
+        [hp1, hp2].forEach(f => { f.type = 'highpass'; f.frequency.value = frequency; f.Q.value = -3.0103; });
+        const lowInput = this.ctx.createGain();
+        const lowOutput = this.ctx.createGain();
+        const highInput = this.ctx.createGain();
+        const highOutput = this.ctx.createGain();
+        input.connect(lp1).connect(lp2).connect(lowOutput);
+        input.connect(hp1).connect(hp2).connect(highOutput);
+        lowCallback(lowOutput).connect(lowInput);
+        highCallback(highOutput).connect(highInput);
+        lowInput.connect(output);
+        highInput.connect(output);
+        return output;
       }
 
       /**
@@ -793,6 +1100,77 @@
        * @param {GainNode} inNode
        * @param {GainNode} outNode
        */
+      _buildAlternativeWidener(inNode, outNode, wetMix = 0.2, wideDelay = 0.015) {
+        const audioCtx = this.ctx;
+
+        const lp1 = this.ctx.createBiquadFilter();
+        const lp2 = this.ctx.createBiquadFilter();
+        const lp3 = this.ctx.createBiquadFilter();
+        const lp4 = this.ctx.createBiquadFilter();
+        const hp1 = this.ctx.createBiquadFilter();
+        const hp2 = this.ctx.createBiquadFilter();
+        const hp3 = this.ctx.createBiquadFilter();
+        const hp4 = this.ctx.createBiquadFilter();
+        const freq = this.params.wideFreq;
+        const width = this.params.wideWidth;
+        // Web Audio lowpass/highpass Q is in dB: -3.0103 dB = 0.7071 linear (Butterworth) -> LR4 crossover
+        [lp1, lp2, lp3, lp4].forEach(f => { f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = -3.0103; });
+        [hp1, hp2, hp3, hp4].forEach(f => { f.type = 'highpass'; f.frequency.value = freq; f.Q.value = -3.0103; });
+
+        const leftLow = audioCtx.createGain();
+        const rightLow = audioCtx.createGain();
+        const leftHigh = audioCtx.createGain();
+        const rightHigh = audioCtx.createGain();
+
+        const splitter = audioCtx.createChannelSplitter(2);
+        const merger = audioCtx.createChannelMerger(2);
+
+        // NOTE: normalization/clamping of input parameters
+        wetMix = Math.max(0.1, Math.min(wetMix, 0.2)) * width;
+        wideDelay = Math.max(0.01, Math.min(wideDelay, 0.015)) * width;
+
+        const leftGain = audioCtx.createGain();
+        leftGain.gain.value = 1 - wetMix;
+        const rightGain = audioCtx.createGain();
+        rightGain.gain.value = 1 - wetMix;
+
+        const leftReverse = audioCtx.createGain();
+        leftReverse.gain.value = -wetMix;  // wet mix of reverse polarity
+        const rightReverse = audioCtx.createGain();
+        rightReverse.gain.value = -wetMix; // wet mix of reverse polarity
+
+        const leftDelay = audioCtx.createDelay();
+        const rightDelay = audioCtx.createDelay();
+        leftDelay.delayTime.value = wideDelay;
+        rightDelay.delayTime.value = wideDelay;
+
+        inNode.connect(splitter);
+        splitter.connect(leftLow, 0);
+        splitter.connect(rightLow, 1);
+        splitter.connect(leftHigh, 0);  // True Left channel of the mix
+        splitter.connect(rightHigh, 1); // True Right channel of the mix
+
+        leftLow.connect(lp1).connect(lp2).connect(leftGain);
+        rightLow.connect(lp3).connect(lp4).connect(rightGain);
+        leftHigh.connect(hp1).connect(hp2).connect(leftReverse);
+        rightHigh.connect(hp3).connect(hp4).connect(rightReverse);
+
+        leftReverse.connect(leftDelay);
+        rightReverse.connect(rightDelay);
+
+        // Syntax: node.connect(destination, outputIndex, inputIndex)
+        leftGain.connect(merger, 0, 0);
+        rightGain.connect(merger, 0, 1);
+        leftDelay.connect(merger, 0, 1);  // Route to Merger Input 1 (Right)
+        rightDelay.connect(merger, 0, 0); // Route to Merger Input 0 (Left)
+
+        merger.connect(outNode);
+      }
+
+      /**
+       * @param {GainNode} inNode
+       * @param {GainNode} outNode
+       */
       _buildWidener(inNode, outNode) {
         const lp1 = this.ctx.createBiquadFilter();
         const lp2 = this.ctx.createBiquadFilter();
@@ -837,7 +1215,7 @@
        */
       setSaturation(drive) {
         this.params.satDrive = drive;
-        const samples = 44100;
+        const samples = globalThis.BASE_SAMPLE_RATE;
         const curve = new Float32Array(samples);
         const norm = Math.tanh(drive);
         for (let i = 0; i < samples; i++) {
@@ -853,7 +1231,7 @@
       setSoftClip(ceilingDB) {
         this.params.softClipDB = ceilingDB;
         const ceiling = Math.pow(10, ceilingDB / 20);
-        const samples = 44100;
+        const samples = globalThis.BASE_SAMPLE_RATE;
         const curve = new Float32Array(samples);
         const kneeStart = ceiling * 0.75;
         const kneeRange = Math.max(0.0001, ceiling - kneeStart);
@@ -868,6 +1246,21 @@
             curve[i] = sign * (kneeStart + kneeRange * Math.tanh(excess));
           }
         }
+        /*
+        const kneeStart = 0.7; // fraction where the knee begins
+        const kneeRange = ceiling - kneeStart;
+        const tanhNorm  = Math.tanh((1 - kneeStart) / kneeRange);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          const a = Math.abs(x);
+          if (a <= kneeStart) {
+            curve[i] = x;
+          } else {
+            const t = (a - kneeStart) / kneeRange; // 0 … 1 as |x| goes kneeStart … 1
+            curve[i] = Math.sign(x) * (kneeStart + kneeRange * Math.tanh(t) / tanhNorm);
+          }
+        }
+        */
         if (this.softClipper)
         this.softClipper.curve = curve;
       }
@@ -900,6 +1293,8 @@
      * @property {number} brickwallDB
      * @property {number} targetLUFS
      * @property {number} maxLRA
+     * @property {number} fadeInSeconds
+     * @property {number} fadeOutSeconds
      */
 
     // state params
@@ -917,13 +1312,15 @@
       monoFreq: 120,
       wideFreq: 5000,
       wideWidth: 1.25,
-      roomWet: 10,
+      roomWet: 5,
       roomSize: 1.0,
       roomDecay: 0.8,
       softClipDB: -0.1,
       brickwallDB: -1.0,
       targetLUFS: -14.0,
       maxLRA: 8.0,
+      fadeInSeconds: 1,
+      fadeOutSeconds: 1,
     };
 
     /**
@@ -938,6 +1335,9 @@
      * @property {AudioContext?} audioCtx
      * @property {any[]} liveSources
      * @property {boolean} isPlaying
+     * @property {number} playbackOffset
+     * @property {number} playbackStartedAt
+     * @property {boolean} isSeeking
      * @property {number?} animId
      * @property {Worker?} worker
      * @property {MasterStateParams} params
@@ -957,6 +1357,9 @@
       audioCtx: null,
       liveSources: [],
       isPlaying: false,
+      playbackOffset: 0,
+      playbackStartedAt: 0,
+      isSeeking: false,
       animId: null,
       worker: null,
       params: { ...defaultStateParams },
@@ -973,7 +1376,9 @@
       status: document.getElementById('status-text'),
       metrics: document.getElementById('metrics-text'),
       canvasOrig: document.getElementById('spec-original'),
-      canvasProc: document.getElementById('spec-processed')
+      canvasProc: document.getElementById('spec-processed'),
+      playbackTime: /** @type {HTMLInputElement | null} */ (document.getElementById('ctrl-music-time')),
+      playbackTimeLabel: document.getElementById('val-music-time')
     };
 
     // Create the background worker once
@@ -1167,6 +1572,20 @@
       return ab;
     }
 
+    /**
+     * @param {number} seconds
+     */
+    function convertSecondsToMinutes(seconds) {
+      const totalMinutes = Math.floor(seconds / 60);
+      const remainingSeconds = Math.ceil(seconds % 60);
+      if (totalMinutes <= 0) {
+        return remainingSeconds.toString() + "s";
+      }
+      else {
+        return totalMinutes.toString() + "m " + remainingSeconds.toString() + "s";
+      }
+    }
+
     async function prepareExportBuffer() {
       const mastered = state.masteredBuffer;
       if (!mastered) return;
@@ -1185,6 +1604,7 @@
       const processed = await convertToExportBuffer(mastered, format);
       if (job !== state.formatJob || mastered !== state.masteredBuffer) return;
       state.processedBuffer = processed;
+      updatePlaybackTimeControl(0);
 
       // Quick metrics on the final export buffer (still useful; the heavy work already happened)
       if (state.worker) {
@@ -1197,9 +1617,10 @@
             length
           }, transfer);
           const stats = res.stats;
+          const totalSeconds = length / sampleRate;
           if (dom.metrics)
           dom.metrics.textContent =
-            `LUFS: ${stats.integratedLUFS.toFixed(1)} | dBTP: ${stats.truePeakDB.toFixed(2)} dB | LRA: ${stats.lra.toFixed(1)} LU`;
+            `Duration: ${convertSecondsToMinutes(totalSeconds)} | LUFS: ${stats.integratedLUFS.toFixed(1)} | dBTP: ${stats.truePeakDB.toFixed(2)} dB | LRA: ${stats.lra.toFixed(1)} LU`;
         } catch (_) {
           if (dom.metrics)
           dom.metrics.textContent = 'LUFS: -- | dBTP: -- | LRA: --';
@@ -1219,6 +1640,101 @@
       // @ts-ignore
       dom.btnReset.disabled = false;
     }
+
+    /**
+     * @param {OfflineAudioContext} ctx
+     */
+    function _createAutoFadeNode(ctx, { fadeIn = 2.0, fadeOut = 2.0, resolution = 256 } = {}) {
+      const input = ctx.createGain();
+      const internalGain = ctx.createGain();
+      const output = ctx.createGain();
+
+      // Internal graph wiring: input -> internalLogic -> output
+      input.connect(internalGain);
+      internalGain.connect(output);
+
+      function createHalfSineCurve(fadeIn = true, samples = 256) {
+        const curve = new Float32Array(samples);
+        for (let i = 0; i < samples; i++) {
+          const t = i / (samples - 1); // 0 -> 1
+          // Half-sine S-curve: 0.5 * (1 - cos(pi * t))
+          const val = 0.5 * (1 - Math.cos(Math.PI * t));
+          curve[i] = fadeIn ? val : 1 - val;
+        }
+        return curve;
+      }
+
+      /**
+       * @param {GainNode} gainNode
+       */
+      function fadeInSCurve(gainNode, duration = 2.0) {
+        const now = gainNode.context.currentTime;
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueCurveAtTime(createHalfSineCurve(true), now, duration);
+        // Anchor final value so subsequent automation starts cleanly
+        gainNode.gain.setValueAtTime(1.0, now + duration);
+      }
+
+      /**
+       * @param {GainNode} gainNode
+       */
+      function fadeOutSCurve(gainNode, duration = 2.0) {
+        const now = gainNode.context.currentTime;
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueCurveAtTime(createHalfSineCurve(false), now, duration);
+        gainNode.gain.setValueAtTime(0.0, now + duration);
+      }
+
+      // Private S-curve generator (half-sine: 0 -> 1 or 1 -> 0)
+      /**
+       * @param {boolean} isFadeIn
+       */
+      const buildCurve = (isFadeIn) => {
+        return createHalfSineCurve(isFadeIn, resolution);
+      };
+      /**
+       * @param {number} startTime
+       * @param {number} duration
+       */
+      const applyFadeIn = (startTime, duration) => {
+        if (duration <= 0) {
+          internalGain.gain.setValueAtTime(1.0, startTime);
+          return;
+        }
+        internalGain.gain.cancelScheduledValues(startTime);
+        internalGain.gain.setValueCurveAtTime(buildCurve(true), startTime, duration);
+      };
+      /**
+       * @param {number} startTime
+       * @param {number} duration
+       */
+      const applyFadeOut = (startTime, duration) => {
+        if (duration <= 0) return;
+        internalGain.gain.cancelScheduledValues(startTime);
+        internalGain.gain.setValueCurveAtTime(buildCurve(false), startTime, duration);
+      };
+      // Mode A: OfflineAudioContext (total duration is known natively via ctx.length)
+      if (typeof OfflineAudioContext !== "undefined" && ctx instanceof OfflineAudioContext) {
+        const totalDuration = ctx.length / ctx.sampleRate;
+        // Scale fades proportionally if track is shorter than fadeIn + fadeOut
+        const sum = fadeIn + fadeOut;
+        const scale = sum > totalDuration ? totalDuration / sum : 1;
+        const safeIn = fadeIn * scale;
+        const safeOut = fadeOut * scale;
+        applyFadeIn(0, safeIn);
+        applyFadeOut(totalDuration - safeOut, safeOut);
+      } else {
+        // Mode B: Real-time AudioContext (starts with fade-in; fade-out triggered on demand)
+        applyFadeIn(ctx.currentTime, fadeIn);
+      }
+      return {
+        input,
+        output,
+        triggerFadeIn: (dur = fadeIn) => applyFadeIn(ctx.currentTime, dur),
+        triggerFadeOut: (dur = fadeOut) => applyFadeOut(ctx.currentTime, dur),
+      };
+    }
+
     /**
      * @description 5. MAIN PROCESSING FLOW (OfflineAudioContext on main + Worker for analysis/gain)
      */
@@ -1235,7 +1751,10 @@
        * @param {MasterStateParams} p
        */
       const renderOnce = async (p) => {
-        const tailSamples = p.roomWet > 0 ? Math.ceil(p.roomDecay * 2 * raw.sampleRate) : 0;
+        let tailSamples = p.roomWet > 0 ? Math.ceil(p.roomDecay * 2 * raw.sampleRate) : 0;
+        if (p.fadeInSeconds > 0 || p.fadeOutSeconds > 0) {
+          tailSamples = 0;
+        }
         const offCtx = new OfflineAudioContext(raw.numberOfChannels, raw.length + tailSamples, raw.sampleRate);
         const chain = new MasteringPipeline(offCtx, p);
         const src = offCtx.createBufferSource();
@@ -1258,6 +1777,14 @@
             type: 'measure',
             buffers: extracted.buffers,
             sampleRate: extracted.sampleRate,
+            upward: {
+              thresholdDb: tempParams.compThresh,
+              ratio: tempParams.compRatio,
+              attackSec: globalThis.BASE_COMPRESSOR_ATTACK,
+              releaseSec: globalThis.BASE_COMPRESSOR_RELEASE,
+              kneeDb: globalThis.BASE_COMPRESSOR_KNEE,
+              maxGainDb: 8,
+            },
             length: extracted.length
           }, extracted.transfer);
           stats = res.stats;
@@ -1310,7 +1837,26 @@
           );
         } else {
           // Extremely unlikely fallback
+          // if the workers did not load properly
           state.masteredBuffer = rendered;
+        }
+        // NOTE: applying fade-in and fade-out effects after the target norm
+        if (state.masteredBuffer) {
+          const fadeInOutContext = new OfflineAudioContext(
+            state.masteredBuffer.numberOfChannels,
+            state.masteredBuffer.length,
+            state.masteredBuffer.sampleRate
+          );
+          const fadeInOutNode = _createAutoFadeNode(fadeInOutContext, {
+            fadeIn: tempParams.fadeInSeconds,
+            fadeOut: tempParams.fadeOutSeconds,
+          });
+          const source = fadeInOutContext.createBufferSource();
+          source.buffer = state.masteredBuffer;
+          source.connect(fadeInOutNode.input)
+          fadeInOutNode.output.connect(fadeInOutContext.destination);
+          source.start(0);
+          state.masteredBuffer = await fadeInOutContext.startRendering();
         }
         await prepareExportBuffer();
       } finally {
@@ -1335,6 +1881,8 @@
       state.processJob++;
       state.masteredBuffer = null;
       state.processedBuffer = null;
+      state.playbackOffset = 0;
+      updatePlaybackTimeControl(0);
       state.formatJob++;
       if (dom.btnProcess)
       // @ts-ignore
@@ -1390,6 +1938,8 @@
       state.formatJob++;
       state.masteredBuffer = null;
       state.processedBuffer = null;
+      state.playbackOffset = 0;
+      updatePlaybackTimeControl(0);
       if (dom.btnPlay)
       // @ts-ignore
       dom.btnPlay.disabled = true;
@@ -1425,16 +1975,38 @@
         dom.status.textContent = `Could not prepare the selected WAV format: ${error.message}`;
       }
     });
-    if (dom.btnPlay)
-    dom.btnPlay.addEventListener('click', async () => {
-      if (state.isPlaying) {
-        stopPlayback();
-        return;
-      }
+    /**
+     * @param {number} seconds
+     */
+    function updatePlaybackTimeControl(seconds) {
+      if (!dom.playbackTime || !dom.playbackTimeLabel) return;
+      const duration = state.processedBuffer ? state.processedBuffer.duration : 0;
+      const maxTime = Math.floor(duration);
+      const time = Math.max(0, Math.min(maxTime, Math.floor(seconds)));
+      dom.playbackTime.max = maxTime.toString();
+      dom.playbackTime.value = time.toString();
+      dom.playbackTime.disabled = !state.processedBuffer;
+      dom.playbackTimeLabel.textContent = convertSecondsToMinutes(time);
+    }
+    function getPlaybackTime() {
+      if (!state.isPlaying || !state.audioCtx) return state.playbackOffset;
+      const duration = state.processedBuffer ? state.processedBuffer.duration : state.playbackOffset;
+      return Math.min(duration, state.playbackOffset + state.audioCtx.currentTime - state.playbackStartedAt);
+    }
+    /**
+     * @param {number} offset
+     */
+    async function startPlayback(offset) {
       if (!state.rawBuffer || !state.processedBuffer) return;
       if (state.audioCtx && state.audioCtx.state === 'suspended') await state.audioCtx.resume();
       const ctx = state.audioCtx;
       if (!ctx) throw Error("FAILED TO ACQUIRE AUDIO CONTEXT");
+      const duration = Math.min(state.rawBuffer.duration, state.processedBuffer.duration);
+      const startAt = Math.max(0, Math.min(duration, Math.floor(offset)));
+      state.playbackOffset = startAt;
+      state.playbackStartedAt = ctx.currentTime;
+      state.isSeeking = false;
+      updatePlaybackTimeControl(startAt);
       const srcOrig = ctx.createBufferSource();
       srcOrig.buffer = state.rawBuffer;
       const srcProc = ctx.createBufferSource();
@@ -1474,6 +2046,7 @@
       const vizProc = new SpectrogramVisualizer(dom.canvasProc, analyserProc, state.processedBuffer.sampleRate);
       const renderLoop = () => {
         if (!state.isPlaying) return;
+        if (!state.isSeeking) updatePlaybackTimeControl(getPlaybackTime());
         vizOrig.drawColumn();
         vizProc.drawColumn();
         state.animId = requestAnimationFrame(renderLoop);
@@ -1483,11 +2056,39 @@
       state.isPlaying = true;
       if (dom.btnPlay)
       dom.btnPlay.textContent = 'Stop Audio';
-      srcOrig.start(0);
-      srcProc.start(0);
+      srcOrig.start(0, startAt);
+      srcProc.start(0, startAt);
       renderLoop();
+    }
+    if (dom.btnPlay)
+    dom.btnPlay.addEventListener('click', async () => {
+      if (state.isPlaying) {
+        stopPlayback();
+        return;
+      }
+      await startPlayback(state.playbackOffset);
     });
+    if (dom.playbackTime) {
+      dom.playbackTime.addEventListener('input', () => {
+        state.isSeeking = true;
+      });
+      dom.playbackTime.addEventListener('change', async () => {
+        if (!dom.playbackTime) return;
+        const offset = Number(dom.playbackTime.value);
+        const wasPlaying = state.isPlaying;
+        state.isSeeking = false;
+        if (wasPlaying) stopPlayback();
+        state.playbackOffset = offset;
+        updatePlaybackTimeControl(offset);
+        if (wasPlaying && state.processedBuffer && state.rawBuffer) {
+          await startPlayback(offset);
+        }
+      });
+    }
     function stopPlayback() {
+      state.playbackOffset = getPlaybackTime();
+      updatePlaybackTimeControl(state.playbackOffset);
+      state.isSeeking = false;
       state.liveSources.forEach(source => {
         source.onended = null;
         try { source.stop(); } catch (_) {}
@@ -1504,6 +2105,22 @@
       if (state.isPlaying || state.masteredBuffer || state.processedBuffer || state.busy) {
         stopPlayback();
       }
+      state.masteredBuffer = null;
+      state.processedBuffer = null;
+      state.playbackOffset = 0;
+      updatePlaybackTimeControl(0);
+      state.note = '';
+      state.formatJob++;
+      if (dom.btnPlay)
+      // @ts-ignore
+      dom.btnPlay.disabled = true;
+      if (dom.btnDownload)
+      // @ts-ignore
+      dom.btnDownload.disabled = true;
+      if (dom.metrics)
+      dom.metrics.textContent = 'LUFS: -- | dBTP: -- | LRA: --';
+      if (dom.status)
+      dom.status.textContent = 'Controls reset. Process the audio again to apply default settings.';
       state.params = { ...defaultStateParams };
       for (let paramKey of Object.keys(defaultStateParams)) {
         const storageKey = "storageKey" + paramKey;
@@ -1591,7 +2208,7 @@
      * @param {(value: number) => string} formatter
      * @description 8. SLIDER BINDINGS
      */
-    function bindSlider(id, valId, paramKey, formatter) {
+    function bindSlider(id, valId, paramKey, formatter, skipStorageSync = false) {
       const storageKey = "storageKey" + paramKey;
       /**
        * @type {HTMLInputElement | null}
@@ -1602,26 +2219,32 @@
       const valEl = document.getElementById(valId);
       if (!el || !valEl) return;
       const storageValue = localStorage.getItem(storageKey);
-      if (storageValue !== null) {
+      if (storageValue !== null && !skipStorageSync) {
         const parsedValue = parseFloat(storageValue);
         el.value = storageValue;
         // @ts-ignore
         state.params[paramKey] = parsedValue;
         valEl.textContent = formatter(parsedValue);
       }
-      el.addEventListener('input', () => {
+      el.oninput = () => {
         const v = parseFloat(el.value);
-        // @ts-ignore
-        state.params[paramKey] = v;
-        localStorage.setItem(storageKey, el.value);
+        if (!skipStorageSync) {
+          // @ts-ignore
+          state.params[paramKey] = v;
+          localStorage.setItem(storageKey, el.value);
+        }
         // if (valEl)
         valEl.textContent = formatter(v);
+        if (skipStorageSync) return;
         state.processJob++;
         if (state.masteredBuffer || state.processedBuffer || state.busy) {
           stopPlayback();
           state.formatJob++;
           state.masteredBuffer = null;
           state.processedBuffer = null;
+          state.playbackOffset = 0;
+          updatePlaybackTimeControl(0);
+          state.note = '';
           if (dom.btnPlay)
           // @ts-ignore
           dom.btnPlay.disabled = true;
@@ -1633,7 +2256,7 @@
           if (dom.status)
           dom.status.textContent = 'Settings changed. Process the audio again before playing or downloading.';
         }
-      });
+      };
     }
     globalThis.setupBindAllSliders = function () {
     bindSlider('ctrl-bass-freq', 'val-bass-freq', 'bassFreq', v => `${v} Hz`);
@@ -1653,6 +2276,9 @@
     bindSlider('ctrl-brickwall', 'val-brickwall', 'brickwallDB', v => `${v.toFixed(1)} dB`);
     bindSlider('ctrl-lufs', 'val-lufs', 'targetLUFS', v => `${v.toFixed(1)} LUFS`);
     bindSlider('ctrl-lra', 'val-lra', 'maxLRA', v => `${v.toFixed(1)} LU`);
+    bindSlider('ctrl-fade-in', 'val-fade-in', 'fadeInSeconds', v => `${v.toFixed(1)} seconds`);
+    bindSlider('ctrl-fade-out', 'val-fade-out', 'fadeOutSeconds', v => `${v.toFixed(1)} seconds`);
+    bindSlider('ctrl-music-time', 'val-music-time', 'musicCurrentTime', convertSecondsToMinutes, true);
     };
     globalThis.setupBindAllSliders();
     document.querySelectorAll('input[type="range"]').forEach(el => {
