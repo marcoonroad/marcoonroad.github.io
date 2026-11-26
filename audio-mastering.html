@@ -7,8 +7,8 @@
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
   <!--
   <link rel="stylesheet" href="https://fonts.googleapis.com" />
-  -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  -->
   <style>
     :root {
       --bg: #111318;
@@ -293,7 +293,7 @@
     <div class="card">
       <h3 class="export-title" style="cursor: not-allowed;">
       <span class="material-icons" style="color: transparent !important;">keyboard_arrow_down</span>
-      <span class="title-label" style="text-decoration: none !important;">5. Additive-Mirrored Bass EQ and Treble EQ</span>
+      <span class="title-label" style="text-decoration: none !important;">5. Additive-Mirrored Bass EQ and Treble EQ (inverse of stage 1)</span>
       </h3>
     </div>
 
@@ -338,7 +338,19 @@
     </div>
 
     <div class="card">
-      <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">9. Fade-in and Fade-Out Effects</span></h3>
+      <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">9. Enforced High-Pass and Low-Pass</span></h3>
+      <div class="slider-row">
+        <div class="slider-label"><span>High-Pass Freq (Hz)</span><span id="val-highpass-freq">20 Hz</span></div>
+        <input type="range" id="ctrl-highpass-freq" min="20" max="50" step="5" value="20" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Low-Pass Freq (Hz)</span><span id="val-lowpass-freq">20000 Hz</span></div>
+        <input type="range" id="ctrl-lowpass-freq" min="16000" max="22000" step="1000" value="20000" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="material-icons">keyboard_arrow_down</span><span class="title-label">10. Fade-in and Fade-Out Effects</span></h3>
       <div class="slider-row">
         <div class="slider-label"><span>Fade-in Duration</span><span id="val-fade-in">1 seconds</span></div>
         <input type="range" id="ctrl-fade-in" min="0" max="8" step="0.5" value="1" />
@@ -472,7 +484,7 @@
           return h;
         });
         let tp = samplePeak;
-        const thr = samplePeak * 0.7;
+        const thr = samplePeak * 0.92;
         for (let ch = 0; ch < chCount && samplePeak > 0; ch++) {
           const d = channels[ch];
           for (let n = T - 1; n <= length - 1 - T; n++) {
@@ -782,6 +794,24 @@
         return { input, output };
       }
 
+      /**
+       * @param {number} [lowFreq=20]
+       * @param {number} [highFreq=20000]
+       */
+      _createAudiblePassPairs(lowFreq = 20, highFreq = 20000) {
+        const inputNode = this.ctx.createGain();
+        const outputNode = this.ctx.createGain();
+        const lp1 = this.ctx.createBiquadFilter(), lp2 = this.ctx.createBiquadFilter();
+        [lp1, lp2].forEach(f => { f.type = 'lowpass'; f.frequency.value = highFreq; f.Q.value = -3.0103; });
+        const hp1 = this.ctx.createBiquadFilter(), hp2 = this.ctx.createBiquadFilter();
+        [hp1, hp2].forEach(f => { f.type = 'highpass'; f.frequency.value = lowFreq; f.Q.value = -3.0103; });
+        inputNode
+          .connect(hp1).connect(hp2)
+          .connect(lp1).connect(lp2)
+          .connect(outputNode);
+        return { input: inputNode, output: outputNode };
+      }
+
       _build() {
         // Stage 0: Subtractive EQ
         // Subtractive EQ first
@@ -807,7 +837,7 @@
 
         // Stage 2: Soft Saturation Exciter
         this.exciter = this.ctx.createWaveShaper();
-        this.exciter.oversample = '4x';
+        this.exciter.oversample = '2x';
         this.setSaturation(this.params.satDrive);
 
         // Stage 3A: Bass Mono Maker (below crossover)
@@ -822,7 +852,7 @@
 
         // Stage 4: Soft-Clip (ceiling from slider)
         this.softClipper = this.ctx.createWaveShaper();
-        this.softClipper.oversample = '4x';
+        this.softClipper.oversample = '2x';
         this.setSoftClip(this.params.softClipDB);
 
         // Stage 5: Brickwall-style compressor (20:1). Web Audio compressors add automatic makeup gain,
@@ -846,8 +876,13 @@
         this.roomIn = reverbNodes.input;
         this.roomOut = reverbNodes.output;
 
+        const beforeDistortionPass = this._createAudiblePassPairs(this.params.highPassFreq, this.params.lowPassFreq);
+        const afterDistortionPass = this._createAudiblePassPairs(this.params.highPassFreq, this.params.lowPassFreq);
+
         // Connect in exact requested order
         this.input
+          // .connect(beforeDistortionPass.input);
+          // beforeDistortionPass.output
           .connect(this.subEQBass)
           .connect(this.addEQTreble)
           .connect(this.softComp)
@@ -855,6 +890,7 @@
           // this.parComp.output
           .connect(this.exciter)
           .connect(this.monoIn);
+
         this.monoOut
           .connect(this.wideIn);
 
@@ -866,6 +902,9 @@
           .connect(this.roomIn)
 
         this.roomOut
+          .connect(afterDistortionPass.input);
+
+        afterDistortionPass.output
           .connect(this.normGain)
           .connect(this.output);
       }
@@ -1276,6 +1315,8 @@
 
     /**
      * @typedef {Object} MasterStateParams
+     * @property {number} highPassFreq
+     * @property {number} lowPassFreq
      * @property {number} bassFreq
      * @property {number} bassBoost
      * @property {number} trebleFreq
@@ -1302,6 +1343,8 @@
      * @type {MasterStateParams}
      */
     const defaultStateParams = {
+      highPassFreq: 20,
+      lowPassFreq: 20000,
       bassFreq: 100,
       bassBoost: 2,
       trebleFreq: 2000,
@@ -1777,6 +1820,7 @@
             type: 'measure',
             buffers: extracted.buffers,
             sampleRate: extracted.sampleRate,
+            /*
             upward: {
               thresholdDb: tempParams.compThresh,
               ratio: tempParams.compRatio,
@@ -1785,6 +1829,7 @@
               kneeDb: globalThis.BASE_COMPRESSOR_KNEE,
               maxGainDb: 8,
             },
+            */
             length: extracted.length
           }, extracted.transfer);
           stats = res.stats;
@@ -2259,6 +2304,8 @@
       };
     }
     globalThis.setupBindAllSliders = function () {
+    bindSlider('ctrl-highpass-freq', 'val-highpass-freq', 'highPassFreq', v => `${v} Hz`);
+    bindSlider('ctrl-lowpass-freq', 'val-lowpass-freq', 'lowPassFreq', v => `${v} Hz`);
     bindSlider('ctrl-bass-freq', 'val-bass-freq', 'bassFreq', v => `${v} Hz`);
     bindSlider('ctrl-bass-boost', 'val-bass-boost', 'bassBoost', v => `${v.toFixed(1)} dB`);
     bindSlider('ctrl-treble-freq', 'val-treble-freq', 'trebleFreq', v => `${v} Hz`);
